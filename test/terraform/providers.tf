@@ -6,7 +6,7 @@ terraform {
     }
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "5.14.0"
+      version = "5.15.0"
     }
     docker = {
       source  = "kreuzwerker/docker"
@@ -18,7 +18,7 @@ terraform {
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "3.5.0"
+      version = "3.6.0"
     }
     tls = {
       source  = "hashicorp/tls"
