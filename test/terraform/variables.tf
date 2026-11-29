@@ -64,7 +64,7 @@ variable "kube_prometheus_stack_version" {
   description = "Version of the kube-prometheus-stack Helm chart to install."
   type        = string
   # renovate: datasource=helm depName=kube-prometheus-stack registryUrl=https://prometheus-community.github.io/helm-charts
-  default = "93.3.0"
+  default = "94.2.2"
 }
 
 variable "kube_prometheus_stack_repository" {
