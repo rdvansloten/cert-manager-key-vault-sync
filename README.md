@@ -8,7 +8,7 @@ Kubernetes app that syncs [cert-manager](https://cert-manager.io) Secrets to Azu
 | Component   | Version | Status                                                                                                                           |
 | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Helm Chart  | v1.5.1  | ![Helm Chart](https://github.com/rdvansloten/cert-manager-key-vault-sync/actions/workflows/build-push-helm-chart.yaml/badge.svg) |
-| Application | v1.6.0-r1  | ![Docker Image](https://github.com/rdvansloten/cert-manager-key-vault-sync/actions/workflows/build-push-image.yaml/badge.svg)    |
+| Application | v1.6.1  | ![Docker Image](https://github.com/rdvansloten/cert-manager-key-vault-sync/actions/workflows/build-push-image.yaml/badge.svg)    |
 
 ## Features
 
