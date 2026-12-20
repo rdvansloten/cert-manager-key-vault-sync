@@ -1,0 +1,8 @@
+# renovate: datasource=apk depName=busybox
+busybox=1.38.0-r9
+# renovate: datasource=apk depName=busybox-binsh
+busybox-binsh=1.38.0-r9
+# renovate: datasource=apk depName=ssl_client
+ssl_client=1.38.0-r9
+# renovate: datasource=apk depName=sqlite-libs
+sqlite-libs=3.54.1-r0
