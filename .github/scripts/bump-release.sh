@@ -21,25 +21,16 @@ read_field() {
 }
 
 bump() {
-  local version="${1#v}" major minor patch revision
-  revision="${version##*-r}"
-  [ "$revision" != "$version" ] || revision=0
-  version="${version%%-r*}"
-  IFS=. read -r major minor patch <<<"$version"
-  case "$part" in
+  local major minor patch revision
+  IFS=.- read -r major minor patch revision <<<"${1#v}"
+  revision="${revision#r}"
+  case "$2" in
     major) echo "v$((major + 1)).0.0" ;;
     minor) echo "v$major.$((minor + 1)).0" ;;
     patch) echo "v$major.$minor.$((patch + 1))" ;;
     security) echo "v$major.$minor.$patch-r$((revision + 1))" ;;
-    *) echo "Unknown version part: $part" >&2; exit 1 ;;
+    *) echo "Unknown version part: $2" >&2; exit 1 ;;
   esac
-}
-
-bump_chart() {
-  local saved_part="$part"
-  [ "$part" != "security" ] || part=patch
-  bump "$1"
-  part="$saved_part"
 }
 
 # Portable in-place edit (GNU and BSD sed differ on -i)
@@ -51,8 +42,8 @@ edit() {
 
 old_app="$(read_field appVersion)"
 old_chart="$(read_field version)"
-new_app="$(bump "$old_app")"
-new_chart="$(bump_chart "$old_chart")"
+new_app="$(bump "$old_app" "$part")"
+new_chart="$(bump "$old_chart" "${part/security/patch}")"
 
 edit "$chart_dir/Chart.yaml" \
   -e "s/^version: .*/version: $new_chart/" \
@@ -66,11 +57,11 @@ edit app/main.py \
 
 edit README.md \
   -e "s/^\(| Helm Chart  | \)v[0-9.]*/\1$new_chart/" \
-  -e "s/^\(| Application | \)v[0-9.]*\(-r[0-9][0-9]*\)*/\1$new_app/" \
+  -e "s/^\(| Application | \)v[0-9.r-]*/\1$new_app/" \
   -e "s/--version v[0-9.]*/--version $new_chart/g"
 
 # One line per changed dependency: "`new` from `old`", digests shortened
-ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/apk-requirements-x86_64.txt app/apk-requirements-aarch64.txt app/requirements.txt app/build-constraints.txt | awk '
+ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile 'app/apk-requirements-*.txt' app/requirements.txt app/build-constraints.txt | awk '
   function clean(line) {
     sub(/^[ \t]+/, "", line)
     sub(/ *\\$/, "", line)
@@ -86,11 +77,7 @@ ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/apk-requirements-x86
     return ""
   }
   function key(line) { split(line, parts, /[=<>~!:@ ]/); return parts[1] }
-  /^\+\+\+ / {
-    ctx = ""
-    if (match($2, /apk-requirements-[A-Za-z0-9_]+\.txt$/)) ctx = substr($2, RSTART + 17, RLENGTH - 21)
-    next
-  }
+  /^\+\+\+ / { ctx = ($2 ~ /apk-requirements-/) ? $2 : ""; gsub(/.*apk-requirements-|\.txt$/, "", ctx); next }
   /^--- / { next }
   /^-/ { line = clean(substr($0, 2)); if (line != "") old[ctx SUBSEP key(line)] = line; next }
   /^\+/ {

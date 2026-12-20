@@ -6,6 +6,9 @@
     'docker:pinDigests',
   ],
   timezone: 'Europe/Amsterdam',
+  schedule: [
+    '* * 1-7 * 0',
+  ],
   automerge: false,
   configMigration: true,
   ignoreUnstable: true,
@@ -40,7 +43,7 @@
   lockFileMaintenance: {
     enabled: true,
     schedule: [
-      '* * * * 0',
+      '* * 1-7 * 0',
     ],
   },
   customManagers: [
@@ -51,7 +54,7 @@
         '/^\\.github/workflows/.+\\.ya?ml$/',
         '/^test/terraform/.+\\.tf$/',
         '/^Taskfile\\.ya?ml$/',
-        '/^app/apk-requirements-[a-z0-9_]+\\.txt$/',
+        '/^app/apk-requirements-[a-z0-9]+\\.txt$/',
       ],
       matchStrings: [
         '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+registryUrl=(?<registryUrl>\\S+))?(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n[^\\n]*?[:=]\\s*["\']?(?<currentValue>[^\\s"\'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?["\']?',
@@ -98,6 +101,9 @@
       ],
       groupName: 'Alpine packages',
       groupSlug: 'alpine-packages',
+      schedule: [
+        'at any time',
+      ],
       addLabels: [
         'app',
         'release',
@@ -120,14 +126,18 @@
       },
     },
     {
-      groupName: 'Tooling',
-      matchManagers: [
-        'mise',
+      description: 'Everything that does not end up in the image',
+      groupName: 'Development',
+      groupSlug: 'development',
+      matchFileNames: [
+        'mise.toml',
+        'Taskfile.yml',
+        '.github/workflows/**',
+        'test/**',
       ],
       addLabels: [
-        'tooling',
+        'development',
       ],
-      separateMinorPatch: false,
     },
     {
       description: 'Update both the Python and the Alpine version',
@@ -138,7 +148,6 @@
         'python',
       ],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-alpine(?<build>\\d+)\\.(?<revision>\\d+)$',
-      separateMinorPatch: true,
     },
     {
       description: 'Keep mise Python on the image version',
@@ -150,7 +159,6 @@
       ],
       groupName: 'App runtime',
       groupSlug: 'app-runtime',
-      separateMinorPatch: true,
     },
     {
       description: 'Keep mise uv on the version copied into the image',
@@ -163,22 +171,16 @@
     },
     {
       description: 'Each architecture pins against its own Alpine index',
-      matchDatasources: [
-        'apk',
-      ],
       matchFileNames: [
-        'app/apk-requirements-x86_64.txt',
+        'app/apk-requirements-amd64.txt',
       ],
       registryUrls: [
         'https://dl-cdn.alpinelinux.org/alpine?branch=latest-stable&components=main,community&arch=x86_64',
       ],
     },
     {
-      matchDatasources: [
-        'apk',
-      ],
       matchFileNames: [
-        'app/apk-requirements-aarch64.txt',
+        'app/apk-requirements-arm64.txt',
       ],
       registryUrls: [
         'https://dl-cdn.alpinelinux.org/alpine?branch=latest-stable&components=main,community&arch=aarch64',
@@ -202,24 +204,6 @@
       prBodyNotes: [
         'Bumps the app and chart patch version. Merging publishes the release.',
         'Update `uv venv --python` in the `Dockerfile` before merging.',
-      ],
-    },
-    {
-      groupName: 'GitHub Actions',
-      matchFileNames: [
-        '.github/workflows/**',
-      ],
-      addLabels: [
-        'ci',
-      ],
-    },
-    {
-      groupName: 'Test dependencies',
-      matchFileNames: [
-        'test/**',
-      ],
-      addLabels: [
-        'test',
       ],
     },
     {

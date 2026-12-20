@@ -50,7 +50,6 @@ jobs:
         tags: cve-scan:${{ github.run_id }}
 
     - name: Scan image for CVEs
-      id: scan
       run: |
         bash .github/scripts/cve-report.sh cve-scan:${{ github.run_id }} cve-report.md
         cat cve-report.md >> "$GITHUB_STEP_SUMMARY"
