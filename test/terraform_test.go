@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -162,11 +164,10 @@ users:
 	kubectlOptions := k8s.NewKubectlOptions("", kubeconfigPath, "monitoring")
 
 	// Create a tunnel to the Prometheus service on tcp/9090
-	tunnel := k8s.NewTunnel(kubectlOptions, k8s.ResourceTypeService, "prometheus-kube-prometheus-prometheus", 9090, 9090)
-	defer tunnel.Close()
-	tunnel.ForwardPort(t)
+	prometheus := openPrometheusTunnel(t, kubectlOptions)
+	defer prometheus.Close()
 
-	waitForPrometheus(t, "certificate_sync_total", "a certificate sync", func(series []prometheusSeries) bool {
+	waitForPrometheus(t, prometheus, "certificate_sync_total", "a certificate sync", func(series []prometheusSeries) bool {
 		for _, s := range series {
 			if s.value() > 0 {
 				return true
@@ -176,7 +177,7 @@ users:
 	})
 
 	if upgrade {
-		verifyUpgrade(t, terraformOptions, k8s.NewKubectlOptions("", kubeconfigPath, "cert-manager-key-vault-sync"))
+		verifyUpgrade(t, terraformOptions, prometheus, k8s.NewKubectlOptions("", kubeconfigPath, "cert-manager-key-vault-sync"))
 	}
 
 	verifyKeyVaultCertificates(t, terraformOptions)
@@ -184,7 +185,7 @@ users:
 
 // verifyUpgrade checks what the previous release synced, upgrades to the local chart and image, and checks the
 // upgraded pods leave the existing Key Vault certificates untouched.
-func verifyUpgrade(t *testing.T, options *terraform.Options, kubectlOptions *k8s.KubectlOptions) {
+func verifyUpgrade(t *testing.T, options *terraform.Options, prometheus *prometheusTunnel, kubectlOptions *k8s.KubectlOptions) {
 	ctx := t.Context()
 
 	verifyKeyVaultCertificates(t, options)
@@ -193,6 +194,7 @@ func verifyUpgrade(t *testing.T, options *terraform.Options, kubectlOptions *k8s
 	options.Vars["install_previous_release"] = false
 	terraform.ApplyContext(t, ctx, options)
 	k8s.RunKubectlContext(t, ctx, kubectlOptions, "rollout", "status", "deployment/cert-manager-key-vault-sync", "--timeout=5m")
+	require.NoError(t, prometheus.reopen(t))
 
 	upgradedPods := map[string]bool{}
 	for _, pod := range k8s.ListPodsContext(t, ctx, kubectlOptions, metav1.ListOptions{LabelSelector: "app.kubernetes.io/name=cert-manager-key-vault-sync"}) {
@@ -202,7 +204,7 @@ func verifyUpgrade(t *testing.T, options *terraform.Options, kubectlOptions *k8s
 	}
 	require.NotEmpty(t, upgradedPods)
 
-	waitForPrometheus(t, "sync_success_total", "a sync cycle on the upgraded pods", func(series []prometheusSeries) bool {
+	waitForPrometheus(t, prometheus, "sync_success_total", "a sync cycle on the upgraded pods", func(series []prometheusSeries) bool {
 		for _, s := range series {
 			if upgradedPods[s.Metric["pod"]] && s.value() > 0 {
 				return true
@@ -211,7 +213,7 @@ func verifyUpgrade(t *testing.T, options *terraform.Options, kubectlOptions *k8s
 		return false
 	})
 
-	imports, err := queryPrometheus("certificate_sync_total")
+	imports, err := prometheus.query(t, "certificate_sync_total")
 	require.NoError(t, err)
 	for _, s := range imports {
 		assert.False(t, upgradedPods[s.Metric["pod"]] && s.value() > 0, "upgraded pod %s should not import %s again", s.Metric["pod"], s.Metric["certificate"])
@@ -231,6 +233,43 @@ func (s prometheusSeries) value() float64 {
 	text, _ := s.Value[1].(string)
 	value, _ := strconv.ParseFloat(text, 64)
 	return value
+}
+
+type prometheusTunnel struct {
+	kubectlOptions *k8s.KubectlOptions
+	tunnel         *k8s.Tunnel
+}
+
+func openPrometheusTunnel(t *testing.T, kubectlOptions *k8s.KubectlOptions) *prometheusTunnel {
+	prometheus := &prometheusTunnel{kubectlOptions: kubectlOptions}
+	require.NoError(t, prometheus.forward(t))
+	return prometheus
+}
+
+func (p *prometheusTunnel) forward(t *testing.T) error {
+	p.tunnel = k8s.NewTunnel(p.kubectlOptions, k8s.ResourceTypeService, "prometheus-kube-prometheus-prometheus", 9090, 9090)
+	return p.tunnel.ForwardPortE(t)
+}
+
+func (p *prometheusTunnel) Close() {
+	p.tunnel.Close()
+}
+
+func (p *prometheusTunnel) reopen(t *testing.T) error {
+	p.tunnel.Close()
+	return p.forward(t)
+}
+
+func (p *prometheusTunnel) query(t *testing.T, query string) ([]prometheusSeries, error) {
+	series, err := queryPrometheus(query)
+	if !errors.Is(err, syscall.ECONNREFUSED) {
+		return series, err
+	}
+	t.Logf("Lost the tunnel to Prometheus, reopening it: %v", err)
+	if err := p.reopen(t); err != nil {
+		return nil, err
+	}
+	return queryPrometheus(query)
 }
 
 func queryPrometheus(query string) ([]prometheusSeries, error) {
@@ -260,10 +299,10 @@ func queryPrometheus(query string) ([]prometheusSeries, error) {
 }
 
 // waitForPrometheus polls a Prometheus query until done returns true, failing the test after five minutes.
-func waitForPrometheus(t *testing.T, query, description string, done func([]prometheusSeries) bool) {
+func waitForPrometheus(t *testing.T, prometheus *prometheusTunnel, query, description string, done func([]prometheusSeries) bool) {
 	deadline := time.Now().Add(5 * time.Minute)
 	for i := 1; ; i++ {
-		series, err := queryPrometheus(query)
+		series, err := prometheus.query(t, query)
 		if err == nil && done(series) {
 			t.Logf("Attempt %d: Found %s", i, description)
 			return
