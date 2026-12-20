@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.6.0-r1] - 2026-12-20
+
+### Security
+
+- `busybox=1.38.0-r13` from `busybox=1.38.0-r9` (arm64)
+- `busybox-binsh=1.38.0-r13` from `busybox-binsh=1.38.0-r9` (arm64)
+- `ssl_client=1.38.0-r13` from `ssl_client=1.38.0-r9` (arm64)
+- `sqlite-libs=3.54.1-r1` from `sqlite-libs=3.54.1-r0` (arm64)
+
 ## [v1.6.0] - 2026-12-20
 
 ### Updated
