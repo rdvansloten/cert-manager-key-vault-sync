@@ -16,6 +16,10 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 env:
   IMAGE_NAME: cert-manager-key-vault-sync
   CHART_NAME: cert-manager-key-vault-sync-chart
