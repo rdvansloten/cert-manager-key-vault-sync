@@ -51,6 +51,7 @@
         '/^\\.github/workflows/.+\\.ya?ml$/',
         '/^test/terraform/.+\\.tf$/',
         '/^Taskfile\\.ya?ml$/',
+        '/^app/apk-requirements\\.txt$/',
       ],
       matchStrings: [
         '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+registryUrl=(?<registryUrl>\\S+))?(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n[^\\n]*?[:=]\\s*["\']?(?<currentValue>[^\\s"\'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?["\']?',
@@ -79,6 +80,34 @@
       postUpgradeTasks: {
         commands: [
           'bash .github/scripts/bump-release.sh {{{baseBranch}}}',
+        ],
+        fileFilters: [
+          'CHANGELOG.md',
+          'README.md',
+          'app/main.py',
+          'charts/*/Chart.yaml',
+          'charts/*/values.yaml',
+        ],
+        executionMode: 'branch',
+      },
+    },
+    {
+      description: 'Alpine package updates are security rebuilds of the same app version',
+      matchFileNames: [
+        'app/apk-requirements.txt',
+      ],
+      groupName: 'Alpine packages',
+      groupSlug: 'alpine-packages',
+      addLabels: [
+        'app',
+        'release',
+      ],
+      prBodyNotes: [
+        'Adds or increments the app version `-rN` suffix and bumps the chart patch version. Merging publishes the release.',
+      ],
+      postUpgradeTasks: {
+        commands: [
+          'bash .github/scripts/bump-release.sh {{{baseBranch}}} security',
         ],
         fileFilters: [
           'CHANGELOG.md',
