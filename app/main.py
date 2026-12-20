@@ -36,7 +36,7 @@ certificate_sync_total = Counter("certificate_sync_total", "Total number of cert
 
 # Set application variables
 key_vault_name = os.getenv("AZURE_KEY_VAULT_NAME")
-key_vault_uri = f"https://{key_vault_name}.vault.azure.net/"
+key_vault_uri = f"https://{key_vault_name}.{os.getenv('AZURE_KEY_VAULT_DNS_SUFFIX', 'vault.azure.net')}/"
 use_namespaces = os.getenv("USE_NAMESPACES", "false").lower() in ("true", "1", "yes", "enabled")
 check_interval = int(os.getenv("CHECK_INTERVAL", "300"))
 filter_annotation = os.getenv("ANNOTATION", "cert-manager.io/certificate-name")
@@ -69,7 +69,7 @@ def matches_certificate_filter(name):
 github_repository_owner = os.getenv("GITHUB_REPO_OWNER", "rdvansloten")
 github_repository_name = os.getenv("GITHUB_REPO_NAME", "cert-manager-key-vault-sync")
 version_check_interval = os.getenv("VERSION_CHECK_INTERVAL", "86400")
-current_version = "v1.5.3"
+current_version = "v1.6.2"
 check_version = os.getenv("CHECK_VERSION", "true").lower()
 
 # Leader election variables

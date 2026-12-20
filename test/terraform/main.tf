@@ -30,7 +30,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   default_node_pool {
     name       = "system"
     node_count = 1
-    vm_size    = "Standard_DS2_v6"
+    vm_size    = "Standard_D2ds_v6"
     upgrade_settings {
       drain_timeout_in_minutes      = 0
       max_surge                     = "50%"
@@ -176,6 +176,7 @@ resource "helm_release" "prometheus" {
   namespace        = "monitoring"
   create_namespace = true
   version          = var.kube_prometheus_stack_version
+  timeout          = 600
 
   # If these values are not set to 'false', the label 'release: prometheus' is required on the ServiceMonitor
   set = [
@@ -193,6 +194,12 @@ resource "helm_release" "prometheus" {
     },
     {
       name  = "prometheus.prometheusSpec.probeSelectorNilUsesHelmValues"
+      value = "false"
+    },
+    # Since Prometheus Operator v0.96.0 this gate adds a finalizer to Prometheus and Alertmanager that only the operator removes.
+    # Helm deletes the operator in the same pass, so the uninstall would wait on that finalizer until it times out.
+    {
+      name  = "prometheusOperator.featureGates.StatusForConfigurationResources"
       value = "false"
     }
   ]

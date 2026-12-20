@@ -48,6 +48,12 @@ spec:
               value: "{{ .Values.certificates.filter | default "*" }}"
             - name: AZURE_KEY_VAULT_NAME
               value: {{ .Values.azure.keyVaultName }}
+            - name: AZURE_KEY_VAULT_DNS_SUFFIX
+              value: "{{ .Values.azure.keyVaultDnsSuffix | default "vault.azure.net" }}"
+            {{- if .Values.azure.authorityHost }}
+            - name: AZURE_AUTHORITY_HOST
+              value: "{{ .Values.azure.authorityHost }}"
+            {{- end }}
             - name: CHECK_INTERVAL
               value: "{{ .Values.certificates.checkInterval | default 300 }}"
             - name: LEASE_DURATION_SECONDS

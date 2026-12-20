@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bumps the app and chart version for Renovate PRs that change the image.
-# Usage: bash .github/scripts/bump-release.sh [base-branch] [patch|minor|major]
+# Usage: bash .github/scripts/bump-release.sh [base-branch] [patch|minor|major|security]
+# security keeps the app version, adds or increments an -rN suffix, and bumps the chart patch version.
 set -euo pipefail
 
 base="${1:-main}"
@@ -20,13 +21,15 @@ read_field() {
 }
 
 bump() {
-  local major minor patch
-  IFS=. read -r major minor patch <<<"${1#v}"
-  case "$part" in
+  local major minor patch revision
+  IFS=.- read -r major minor patch revision <<<"${1#v}"
+  revision="${revision#r}"
+  case "$2" in
     major) echo "v$((major + 1)).0.0" ;;
     minor) echo "v$major.$((minor + 1)).0" ;;
     patch) echo "v$major.$minor.$((patch + 1))" ;;
-    *) echo "Unknown version part: $part" >&2; exit 1 ;;
+    security) echo "v$major.$minor.$patch-r$((revision + 1))" ;;
+    *) echo "Unknown version part: $2" >&2; exit 1 ;;
   esac
 }
 
@@ -39,8 +42,8 @@ edit() {
 
 old_app="$(read_field appVersion)"
 old_chart="$(read_field version)"
-new_app="$(bump "$old_app")"
-new_chart="$(bump "$old_chart")"
+new_app="$(bump "$old_app" "$part")"
+new_chart="$(bump "$old_chart" "${part/security/patch}")"
 
 edit "$chart_dir/Chart.yaml" \
   -e "s/^version: .*/version: $new_chart/" \
@@ -54,11 +57,11 @@ edit app/main.py \
 
 edit README.md \
   -e "s/^\(| Helm Chart  | \)v[0-9.]*/\1$new_chart/" \
-  -e "s/^\(| Application | \)v[0-9.]*/\1$new_app/" \
+  -e "s/^\(| Application | \)v[0-9.r-]*/\1$new_app/" \
   -e "s/--version v[0-9.]*/--version $new_chart/g"
 
 # One line per changed dependency: "`new` from `old`", digests shortened
-ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/requirements.txt app/build-constraints.txt | awk '
+ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile 'app/apk-requirements-*.txt' app/requirements.txt app/build-constraints.txt | awk '
   function clean(line) {
     sub(/^[ \t]+/, "", line)
     sub(/ *\\$/, "", line)
@@ -74,18 +77,21 @@ ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/requirements.txt app
     return ""
   }
   function key(line) { split(line, parts, /[=<>~!:@ ]/); return parts[1] }
-  /^(---|\+\+\+)/ { next }
-  /^-/ { line = clean(substr($0, 2)); if (line != "") old[key(line)] = line; next }
+  /^\+\+\+ / { ctx = ($2 ~ /apk-requirements-/) ? $2 : ""; gsub(/.*apk-requirements-|\.txt$/, "", ctx); next }
+  /^--- / { next }
+  /^-/ { line = clean(substr($0, 2)); if (line != "") old[ctx SUBSEP key(line)] = line; next }
   /^\+/ {
     line = clean(substr($0, 2))
-    if (line == "" || seen[line]++) next
+    if (line == "" || seen[ctx SUBSEP line]++) next
     order[++n] = line
+    arch[n] = ctx
   }
   END {
     for (i = 1; i <= n; i++) {
-      k = key(order[i])
-      if (k in old && old[k] != order[i]) printf "- `%s` from `%s`\n", order[i], old[k]
-      else if (!(k in old)) printf "- `%s`\n", order[i]
+      k = arch[i] SUBSEP key(order[i])
+      suffix = (arch[i] != "") ? " (" arch[i] ")" : ""
+      if (k in old && old[k] != order[i]) printf "- `%s` from `%s`%s\n", order[i], old[k], suffix
+      else if (!(k in old)) printf "- `%s`%s\n", order[i], suffix
     }
   }
 ')"
@@ -93,12 +99,14 @@ ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/requirements.txt app
 export ENTRIES
 
 # Replace this version's section if it exists, otherwise add it above the latest release
-awk -v ver="$new_app" -v date="$(date -u +%F)" '
+heading="Updated"
+[ "$part" != "security" ] || heading="Security"
+awk -v ver="$new_app" -v heading="$heading" -v date="$(date -u +%F)" '
   /^## \[/ {
     if (index($0, "## [" ver "]") == 1) { skip = 1; next }
     skip = 0
     if (!done) {
-      print "## [" ver "] - " date "\n\n### Updated\n\n" ENVIRON["ENTRIES"] "\n"
+      print "## [" ver "] - " date "\n\n### " heading "\n\n" ENVIRON["ENTRIES"] "\n"
       done = 1
     }
   }
