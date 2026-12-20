@@ -195,6 +195,12 @@ resource "helm_release" "prometheus" {
     {
       name  = "prometheus.prometheusSpec.probeSelectorNilUsesHelmValues"
       value = "false"
+    },
+    # Since Prometheus Operator v0.96.0 this gate adds a finalizer to Prometheus and Alertmanager that only the operator removes.
+    # Helm deletes the operator in the same pass, so the uninstall would wait on that finalizer until it times out.
+    {
+      name  = "prometheusOperator.featureGates.StatusForConfigurationResources"
+      value = "false"
     }
   ]
 }
