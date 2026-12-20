@@ -1,4 +1,4 @@
-min_version = "2026.10.18"
+min_version = "2026.12.14"
 
 [tools]
 azure-cli = { version = "2.94.1", python = "3.13.17" }

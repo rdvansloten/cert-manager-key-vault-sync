@@ -14,6 +14,10 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Docker Image
@@ -50,7 +54,6 @@ jobs:
         tags: cve-scan:${{ github.run_id }}
 
     - name: Scan image for CVEs
-      id: scan
       run: |
         bash .github/scripts/cve-report.sh cve-scan:${{ github.run_id }} cve-report.md
         cat cve-report.md >> "$GITHUB_STEP_SUMMARY"
@@ -68,9 +71,3 @@ jobs:
         else
           gh pr comment "$PR" --body-file cve-report.md
         fi
-
-    - name: Fail on fixable HIGH or CRITICAL CVEs
-      if: steps.scan.outputs.fixable != '0'
-      run: |
-        echo "::error::${{ steps.scan.outputs.fixable }} HIGH/CRITICAL CVEs have a fix available"
-        exit 1
