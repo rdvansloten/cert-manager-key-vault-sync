@@ -176,6 +176,7 @@ resource "helm_release" "prometheus" {
   namespace        = "monitoring"
   create_namespace = true
   version          = var.kube_prometheus_stack_version
+  timeout          = 600
 
   # If these values are not set to 'false', the label 'release: prometheus' is required on the ServiceMonitor
   set = [
