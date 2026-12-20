@@ -51,7 +51,7 @@
         '/^\\.github/workflows/.+\\.ya?ml$/',
         '/^test/terraform/.+\\.tf$/',
         '/^Taskfile\\.ya?ml$/',
-        '/^app/apk-requirements\\.txt$/',
+        '/^app/apk-requirements-[a-z0-9_]+\\.txt$/',
       ],
       matchStrings: [
         '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+registryUrl=(?<registryUrl>\\S+))?(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n[^\\n]*?[:=]\\s*["\']?(?<currentValue>[^\\s"\'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?["\']?',
@@ -94,7 +94,7 @@
     {
       description: 'Alpine package updates are security rebuilds of the same app version',
       matchFileNames: [
-        'app/apk-requirements.txt',
+        'app/apk-requirements-*.txt',
       ],
       groupName: 'Alpine packages',
       groupSlug: 'alpine-packages',
@@ -162,11 +162,26 @@
       groupSlug: 'app-runtime',
     },
     {
+      description: 'Each architecture pins against its own Alpine index',
       matchDatasources: [
         'apk',
       ],
+      matchFileNames: [
+        'app/apk-requirements-x86_64.txt',
+      ],
       registryUrls: [
         'https://dl-cdn.alpinelinux.org/alpine?branch=latest-stable&components=main,community&arch=x86_64',
+      ],
+    },
+    {
+      matchDatasources: [
+        'apk',
+      ],
+      matchFileNames: [
+        'app/apk-requirements-aarch64.txt',
+      ],
+      registryUrls: [
+        'https://dl-cdn.alpinelinux.org/alpine?branch=latest-stable&components=main,community&arch=aarch64',
       ],
     },
     {

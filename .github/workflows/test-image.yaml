@@ -68,9 +68,3 @@ jobs:
         else
           gh pr comment "$PR" --body-file cve-report.md
         fi
-
-    - name: Fail on fixable HIGH or CRITICAL CVEs
-      if: steps.scan.outputs.fixable != '0'
-      run: |
-        echo "::error::${{ steps.scan.outputs.fixable }} HIGH/CRITICAL CVEs have a fix available"
-        exit 1

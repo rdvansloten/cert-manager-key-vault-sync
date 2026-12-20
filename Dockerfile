@@ -22,9 +22,11 @@ RUN uv venv --python=python3.15 /home/haro/.venv && \
 FROM python:3.15.3-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 
 # Remove the unused system pip
-RUN --mount=type=bind,source=app/apk-requirements.txt,target=/tmp/apk-requirements.txt \
+RUN --mount=type=bind,source=app/apk-requirements-x86_64.txt,target=/tmp/apk-requirements-x86_64.txt \
+    --mount=type=bind,source=app/apk-requirements-aarch64.txt,target=/tmp/apk-requirements-aarch64.txt \
     python -m pip uninstall --yes --root-user-action=ignore pip && \
-    apk add --no-cache $(grep --invert-match '^#' /tmp/apk-requirements.txt)
+    packages="$(grep -v '^#' "/tmp/apk-requirements-$(apk --print-arch).txt")" && \
+    apk add --no-cache $packages
 
 # Create a non-root user and group in the final image
 RUN addgroup -S -g 10001 corgis && adduser -S -u 10001 -G corgis haro

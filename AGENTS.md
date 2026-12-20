@@ -85,7 +85,7 @@ Debug Pods are named `cmkvs-debug-<something>`. They are temporary: clean one up
 
 ### Releases and CHANGELOG
 
-- A release changes `current_version` in `app/main.py`, `version` and `appVersion` in the chart's `Chart.yaml`, `image.tag` in its `values.yaml`, the version table in `README.md`, and adds a `CHANGELOG.md` section. `task release:bump PART=patch|minor|major|security` does all of it. A published image tag is never overwritten: rebuilds that only change the image, such as a security fix in an Alpine package, use `PART=security`, which adds or increments an `-rN` suffix on the app version (`v1.5.2-r1`) and bumps the chart patch version. Alpine package pins live in `app/apk-requirements.txt`.
+- A release changes `current_version` in `app/main.py`, `version` and `appVersion` in the chart's `Chart.yaml`, `image.tag` in its `values.yaml`, the version table in `README.md`, and adds a `CHANGELOG.md` section. `task release:bump PART=patch|minor|major|security` does all of it. A published image tag is never overwritten: rebuilds that only change the image, such as a security fix in an Alpine package, use `PART=security`, which adds or increments an `-rN` suffix on the app version (`v1.5.2-r1`) and bumps the chart patch version. Alpine package pins live in `app/apk-requirements-x86_64.txt` and `app/apk-requirements-aarch64.txt`, one per architecture, because the Alpine mirrors publish them at different times and Renovate checks each against its own index.
 - `bump-release.sh` rewrites the CHANGELOG section of the version it bumps to. Save any hand-written entry before running it.
 - CHANGELOG lines describe the change without version numbers. The GitHub Release body is generated from the section by `.github/scripts/release-notes.sh`.
 

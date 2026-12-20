@@ -70,7 +70,7 @@ edit README.md \
   -e "s/--version v[0-9.]*/--version $new_chart/g"
 
 # One line per changed dependency: "`new` from `old`", digests shortened
-ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/apk-requirements.txt app/requirements.txt app/build-constraints.txt | awk '
+ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/apk-requirements-x86_64.txt app/apk-requirements-aarch64.txt app/requirements.txt app/build-constraints.txt | awk '
   function clean(line) {
     sub(/^[ \t]+/, "", line)
     sub(/ *\\$/, "", line)
@@ -86,18 +86,25 @@ ENTRIES="$(git diff --no-color -U0 "$ref" -- Dockerfile app/apk-requirements.txt
     return ""
   }
   function key(line) { split(line, parts, /[=<>~!:@ ]/); return parts[1] }
-  /^(---|\+\+\+)/ { next }
-  /^-/ { line = clean(substr($0, 2)); if (line != "") old[key(line)] = line; next }
+  /^\+\+\+ / {
+    ctx = ""
+    if (match($2, /apk-requirements-[A-Za-z0-9_]+\.txt$/)) ctx = substr($2, RSTART + 17, RLENGTH - 21)
+    next
+  }
+  /^--- / { next }
+  /^-/ { line = clean(substr($0, 2)); if (line != "") old[ctx SUBSEP key(line)] = line; next }
   /^\+/ {
     line = clean(substr($0, 2))
-    if (line == "" || seen[line]++) next
+    if (line == "" || seen[ctx SUBSEP line]++) next
     order[++n] = line
+    arch[n] = ctx
   }
   END {
     for (i = 1; i <= n; i++) {
-      k = key(order[i])
-      if (k in old && old[k] != order[i]) printf "- `%s` from `%s`\n", order[i], old[k]
-      else if (!(k in old)) printf "- `%s`\n", order[i]
+      k = arch[i] SUBSEP key(order[i])
+      suffix = (arch[i] != "") ? " (" arch[i] ")" : ""
+      if (k in old && old[k] != order[i]) printf "- `%s` from `%s`%s\n", order[i], old[k], suffix
+      else if (!(k in old)) printf "- `%s`%s\n", order[i], suffix
     }
   }
 ')"
