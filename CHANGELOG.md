@@ -5,7 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v1.6.2] - 2026-11-22
+## [v1.6.3] - 2026-12-20
+
+### Updated
+
+- `cryptography==51.0.1` from `cryptography==50.0.2`
+- `msal==1.40.0` from `msal==1.39.0`
+
+## [v1.6.2] - 2026-12-20
 
 ### Updated
 
