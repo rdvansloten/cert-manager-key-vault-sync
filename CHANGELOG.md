@@ -5,12 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v1.5.3] - 2026-12-14
+## [v1.6.3] - 2026-12-20
 
 ### Updated
 
 - `cryptography==51.0.1` from `cryptography==50.0.2`
 - `msal==1.40.0` from `msal==1.39.0`
+
+## [v1.6.2] - 2026-12-20
+
+### Updated
+
+- `cython==3.3.1` from `cython==3.3.0`
+- `certifi==2026.11.20` from `certifi==2026.10.23`
+- `kubernetes==37.0.3` from `kubernetes==37.0.1`
+- `pydantic==2.14.4` from `pydantic==2.14.1`
+- `pydantic-core==2.50.5` from `pydantic-core==2.50.1`
+- `python-dateutil==4.0.0` from `python-dateutil==3.0.0`
+- `pyyaml==6.0.4` from `pyyaml==6.0.3`
+- `typing-inspection==0.4.5` from `typing-inspection==0.4.4`
+- `tzdata==2026.6` from `tzdata==2026.5`
+
+## [v1.6.1] - 2026-12-20
+
+### Updated
+
+- `azure-identity==1.27.1` from `azure-identity==1.26.0`
+- `azure-keyvault-certificates==4.12.0` from `azure-keyvault-certificates==4.11.3`
+- `prometheus-client==0.27.0` from `prometheus-client==0.26.0`
+
+## [v1.6.0-r1] - 2026-12-20
+
+### Security
+
+- `busybox=1.38.0-r13` from `busybox=1.38.0-r9` (arm64)
+- `busybox-binsh=1.38.0-r13` from `busybox-binsh=1.38.0-r9` (arm64)
+- `ssl_client=1.38.0-r13` from `ssl_client=1.38.0-r9` (arm64)
+- `sqlite-libs=3.54.1-r1` from `sqlite-libs=3.54.1-r0` (arm64)
+
+## [v1.6.0] - 2026-12-20
+
+### Updated
+
+- Dependency updates by Renovate
 
 ## [v1.5.2] - 2026-11-08
 
