@@ -30,7 +30,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   default_node_pool {
     name       = "system"
     node_count = 1
-    vm_size    = "Standard_DS2_v2"
+    vm_size    = "Standard_DS2_v6"
     upgrade_settings {
       drain_timeout_in_minutes      = 0
       max_surge                     = "50%"
