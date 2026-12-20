@@ -1,6 +1,6 @@
 image:
   repository: docker.io/rdvansloten/cert-manager-key-vault-sync
-  tag: v1.5.2
+  tag: v1.6.0
   pullPolicy: Always
 
 replicaCount: 3
@@ -39,6 +39,11 @@ prometheus:
 
 azure:
   keyVaultName: ""
+  # DNS suffix of the Key Vault, e.g. "vault.usgovcloudapi.net" for Azure Government
+  keyVaultDnsSuffix: "vault.azure.net"
+  # Microsoft Entra sign-in endpoint, e.g. "https://login.microsoftonline.us" for Azure Government
+  # Only needed with a clientSecret. With Workload Identity, the webhook sets it from the cluster's cloud
+  authorityHost: ""
 
   # Properties of the Managed Identity used to access the Key Vault
   # Ensure that the Managed Identity has at least Key Vault Certificates Officer permissions
